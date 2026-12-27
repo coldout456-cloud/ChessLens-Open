@@ -1,0 +1,1 @@
+{"name":"chesslens","private":true,"version":"0.7.0","type":"module","scripts":{"prepare-assets":"node prepare.mjs","pretest":"node prepare.mjs","test":"node --test tests/*.test.mjs"},"dependencies":{"chess.js":"1.4.0","stockfish":"19.0.1"}}

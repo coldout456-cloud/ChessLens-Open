@@ -1,0 +1,15 @@
+node_modules/
+.gradle/
+**/build/
+local.properties
+app/src/main/assets/vendor/
+.idea/
+*.keystore
+*.jks
+*.pem
+*.key
+*.crt
+*.apk
+*.env
+.env
+*.db

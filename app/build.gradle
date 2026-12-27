@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+def endpoint = providers.gradleProperty('guestEndpoint').getOrElse('')
+if (endpoint && !(endpoint ==~ /https:\/\/[A-Za-z0-9.-]+(\/[A-Za-z0-9_-]+)*\/\z/)) {
+    throw new GradleException('Expected HTTPS base URL ending in /')
+}
+android {
+    namespace 'org.chesslens.app'
+    compileSdk 35
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'org.chesslens.open'
+        minSdk 26
+        targetSdk 35
+        versionCode 9
+        versionName '0.7.0'
+        resValue 'string', 'app_name', 'ChessLens Open'
+        buildConfigField 'String', 'GUEST_URL', '"' + endpoint + '"'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+tasks.register('webAssets', Exec) {
+    workingDir rootProject.projectDir
+    commandLine 'node', 'prepare.mjs'
+}
+tasks.named('preBuild').configure { dependsOn 'webAssets' }

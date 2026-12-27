@@ -1,0 +1,175 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"><title>ChessLens</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="practice.css"><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="school.css"></head><body>
+<header><div class="logo">♞ <b>ChessLens</b></div><button id="avatar" data-tab="profile" aria-label="Открыть профиль">♙</button></header>
+<nav id="appNav" aria-label="Разделы ChessLens">
+<button data-tab="home" class="active" aria-current="page"><span>♞</span>Играть</button>
+<button data-tab="practice"><span>♜</span>Учиться</button>
+<button data-tab="report"><span>▥</span>Разбор</button>
+<button data-tab="profile"><span>♙</span>Профиль</button>
+</nav>
+<main><p id="status" role="status" class="status"></p>
+<section class="page" id="home">
+<h1 id="greet">Сыграем партию?</h1>
+<article class="arena">
+<small>ЖИВАЯ ИГРА</small>
+<h2>За доску<br>с соперником</h2>
+<p>На сайте Chess.com</p>
+<button id="online" class="primary">Играть онлайн ↗</button>
+</article>
+<article id="returned" hidden><h2>Партия завершена?</h2><p>Загрузи последние партии. Если новой ещё нет в архиве, поделись PGN с ChessLens.</p><button class="primary" id="recent">Открыть архив</button></article>
+<div class="shortcuts">
+<button data-go="bots"><span>♜</span>С ботом<small>6 уровней</small></button>
+<button data-go="tactics"><span>♟</span>Задачи<small>Тактика и забег</small></button>
+</div>
+<h2>Мои партии</h2>
+<button class="row" data-tab="import">Импорт из Chess.com или PGN</button>
+<button class="row" data-tab="history">Сохранённые разборы</button>
+<button class="row" data-tab="capture">Запись экрана</button>
+<p class="muted">ChessLens — независимое приложение, не связанное с Chess.com. Онлайн-игра откроется в браузере без подсказок ChessLens.</p>
+</section>
+<section class="page" id="profile" hidden>
+<h1>Профиль</h1>
+<article><label>Ник для загрузки партий<input id="profileName" autocapitalize="none" placeholder="Ник на Chess.com"></label>
+<p class="muted">Хранится на телефоне. Чтобы забыть ник, очисти поле.</p>
+<label>Значок профиля<select id="badge"><option>♙</option><option>♞</option><option>♛</option><option>♜</option><option>♝</option></select></label>
+<label>Тема<select id="theme"><option value="ocean">Северное море</option><option value="sand">Янтарь</option><option value="green">Лес</option></select></label></article>
+<article id="homeSettings" hidden><h2>Гостевой разбор</h2>
+<p>Регистрация не нужна. Установка получает собственную историю. Отчёты на сервере временные. Сохрани важные на телефон.</p>
+<button id="openCloud">Мои разборы на сервере</button></article>
+<button class="row" data-go="insights">Статистика партий</button>
+<button class="row" data-tab="history" id="reportCount">История</button>
+<button class="row" data-tab="import">Загрузить партии</button>
+<p class="muted">ChessLens 0.7.0 · Локальный и серверный разбор</p>
+</section>
+<section id="import" class="page" hidden><h1>Импорт партии</h1><article><h2>Chess.com</h2><label>Ник<input id="username" placeholder="username" autocapitalize="none"></label><label>Месяц<input type="month" id="month"></label><label>Контакт проекта для API (необязательно)<input id="contact" placeholder="Например, публичный email проекта"></label><button id="fetch" class="primary">Загрузить завершённые партии</button><p class="muted">API может обновляться с задержкой. Запрос отправляется только по кнопке.</p><div id="games"></div></article><article><h2>PGN</h2><button id="openPgn">Открыть файл</button><label>Или вставить PGN<textarea id="pgn" rows="6" placeholder="1. e4 e5 2. Nf3 Nc6 ... 1-0"></textarea></label><button id="usePgn">Выбрать партию</button></article></section>
+<section id="capture" class="page" hidden><h1>Запись экрана</h1><article><p>Начни запись до первого хода. В системном окне выбери только шахматное приложение. Играй с неизменной темой, ориентацией и размером доски. После завершения партии останови запись через уведомление.</p><p class="capture-note">Chess.com может скрывать доску от записи. Для таких партий открой вкладку «Партии» и загрузи завершённую партию из архива или файла PGN.</p><p class="muted">Снимки сохраняются только на телефоне. Новая запись удалит старые снимки. Распознавание экспериментальное: быстрые ходы могут быть пропущены.</p><button id="start" class="primary">Начать запись</button><button id="stop">Остановить запись</button><button id="loadFrames">Открыть запись</button><button id="deleteFrames">Удалить снимки</button><p id="frameCount"></p></article><article id="calibration" hidden><h2>Калибровка доски</h2><p>Выбери кадр со стандартной начальной расстановкой, затем проведи пальцем по диагонали от верхнего левого до нижнего правого угла самой доски.</p><label>Кадр <span id="frameIndex"></span><input type="range" id="frameSlider" min="0" max="0" value="0"></label><canvas id="calCanvas"></canvas><label>Ориентация<select id="orientation"><option value="white">Белые снизу</option><option value="black">Чёрные снизу</option></select></label><label class="check"><input type="checkbox" id="captureDone">Партия завершена, начальная расстановка стандартная</label><button id="recognize" class="primary">Распознать ходы</button><p id="recognitionStatus"></p><textarea id="recognizedPgn" rows="5" placeholder="Распознанный PGN"></textarea><p class="muted">Проверь и при необходимости исправь PGN перед анализом. Результат * обозначает неизвестный исход.</p><button id="useRecognized">Использовать проверенный PGN</button></article></section>
+<section id="report" class="page" hidden><h1>Разбор партии</h1><div class="sources"><button data-tab="import">Загрузить партию</button><button data-tab="history">История</button></div><article id="setup"><div id="selected">Сначала импортируй партию.</div><label>Где разобрать партию<select id="location"><option value="local">На телефоне · офлайн</option><option value="home">Сервер · без регистрации</option></select></label>
+<p class="muted" id="privacy" hidden>Отправятся ходы, результат, глубина и случайный ключ установки. IP виден серверу. До 8 партий в час с устройства, до 20 с IP. Отчёты в памяти до часа, максимум 100 на весь сервис. При перезапуске они исчезнут.</p>
+<label>Глубина Stockfish<select id="depth"><option value="10">10 — быстро</option><option value="14" selected>14 — сбалансировано</option><option value="18">18 — подробно</option><option value="22">22 — медленно</option></select></label><label class="check"><input type="checkbox" id="finished">Подтверждаю, что партия закончена</label><button id="analyze" class="primary">Начать анализ</button><button id="cancel">Отменить</button><button id="sample">Проверить на тестовой партии</button><progress id="progress" max="1" value="0"></progress><p id="engineStatus" class="muted"></p></article><article id="results" class="review" hidden>
+    <div class="review-heading">
+        <h2 id="reviewPlayers"></h2>
+        <button id="reviewSetup" aria-controls="setup" aria-expanded="false">Параметры разбора</button>
+    </div>
+    <div class="review-layout">
+        <div class="review-stage">
+            <div class="chart-heading"><h3>Перевес</h3><span id="graphScore"></span></div>
+            <div class="chart-frame">
+                <canvas id="chart" width="640" height="150" aria-hidden="true"></canvas>
+                <input id="chartCursor" type="range" min="0" max="1" value="0" aria-label="Позиция на графике перевеса">
+            </div>
+            <div class="chart-labels" aria-hidden="true"><span>Начало</span><span>Финиш</span></div>
+            <div id="boardHeading" class="board-heading"></div>
+            <div class="board-shell">
+                <canvas id="evalBar" width="32" height="640" role="img"></canvas>
+                <div class="board-stack">
+                    <div id="board" class="board" role="group" aria-label="Шахматная доска"></div>
+                    <canvas id="arrows" width="640" height="640" aria-hidden="true"></canvas>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="first" aria-label="Начало партии">«</button>
+                <button id="prev" aria-label="Предыдущий ход">‹</button>
+                <span id="currentMove" aria-live="polite"></span>
+                <button id="next" aria-label="Следующий ход">›</button>
+                <button id="last" aria-label="Конец партии">»</button>
+            </div>
+            <div class="review-actions">
+                <button id="bestLine">Показать лучший ход</button>
+                <button id="retry">Исправить ход</button>
+                <button id="explore">Свободный анализ</button>
+                <button id="versus">Сыграть со Stockfish</button>
+            </div>
+            <div id="branchTools" class="review-actions" hidden>
+                <button id="returnGame">К партии</button>
+                <button id="playLine" aria-pressed="false">Автоходы</button>
+                <button id="hint">Подсказка</button>
+                <button id="keepLine">Сохранить вариант</button>
+                <button id="liveLines">Линии Stockfish</button>
+                <button id="threat">Угроза соперника</button>
+                <button id="resetBranch">Сбросить вариант</button>
+            </div>
+            <p id="branchFeedback" role="status" hidden></p>
+            <div id="engineLines" hidden></div>
+        </div>
+        <div class="review-sidebar">
+            <div class="review-actions main-actions">
+                <button id="previousKey" aria-label="Предыдущий ключевой ход">‹ Момент</button>
+                <button id="nextKey" aria-label="Следующий ключевой ход">Момент ›</button>
+                <button id="flipBoard" aria-pressed="false">Перевернуть доску</button>
+            </div>
+            <div id="detail" class="review-detail"></div>
+            <details id="summary" open>
+                <summary>Итоги партии</summary>
+                <p id="gameSummary"></p>
+                <div id="stats" class="stats"></div>
+                <p id="openingName"></p>
+                <div id="phaseStats"></div>
+                <div id="gradeCounts"></div>
+            </details>
+            <details>
+                <summary>Ходы партии</summary>
+                <label>Показывать<select id="moveFilter"><option value="all">Все ходы</option><option value="key">Ключевые моменты</option><option value="w">Моменты белых</option><option value="b">Моменты чёрных</option></select></label>
+                <div id="moves"></div>
+            </details>
+            <details>
+                <summary>Дебютная база</summary>
+                <div id="openingChoices"></div>
+            </details>
+            <details>
+                <summary>Мои варианты</summary>
+                <div id="savedLines"></div>
+            </details>
+            <details>
+                <summary>Настройки показа</summary>
+                <label class="check"><input id="showArrows" type="checkbox" checked>Стрелка Stockfish</label>
+                <label class="check"><input id="showBar" type="checkbox" checked>Шкала перевеса</label>
+                <label class="check"><input id="showGrade" type="checkbox" checked>Оценка хода на доске</label>
+                <label class="check"><input id="showClock" type="checkbox" checked>Время хода из PGN</label>
+                <label>Скорость автоходов<select id="lineDelay"><option value="450">Быстро</option><option value="800" selected>Обычно</option><option value="1400">Медленно</option></select></label>
+            </details>
+            <div class="review-actions">
+                <button id="save">Сохранить отчёт</button>
+                <button id="sharePgn">Поделиться PGN</button>
+            </div>
+        </div>
+    </div>
+</article></section>
+<section id="practice" class="page" hidden>
+    <div id="practiceTop" class="practice-top">
+        <h1>Тренировки</h1>
+        <button id="practiceBack" type="button" data-practice="menu" hidden>‹ Все тренировки</button>
+    </div>
+    <p id="practiceBusy" class="practice-status warn" role="status" hidden>Останови запись или дождись окончания разбора, чтобы продолжить тренировку.</p>
+    <div class="practice-screen" data-practice-screen="menu" tabindex="-1">
+        <div class="practice-hub">
+<button class="practice-tile schoolTile" data-practice="school"><span class="practice-tile-mark">♘</span><span><strong>Дебюты и гамбиты</strong><small>Планы, ловушки и ответы соперника</small></span><span>›</span></button>
+<button class="practice-tile" data-practice="book"><span class="practice-tile-mark">♝</span><span><strong>Дебютный тренажёр</strong><small>Сохрани и повтори свою линию</small></span><span>›</span></button>
+            <button type="button" class="practice-tile tactics-tile" data-practice="tactics">
+                <span class="practice-tile-mark" aria-hidden="true">♞</span>
+                <span><strong>Тактика</strong><small>Задача дня, темы и забеги</small></span><span class="practice-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="practice-tile bots-tile" data-practice="bots">
+                <span class="practice-tile-mark" aria-hidden="true">♜</span>
+                <span><strong>Боты</strong><small>6 уровней и режим тренера</small></span><span class="practice-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="practice-tile study-tile" data-practice="study">
+                <span class="practice-tile-mark" aria-hidden="true">♔</span>
+                <span><strong>Уроки и эндшпили</strong><small>Разбери тему и сыграй позицию</small></span><span class="practice-chevron" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="practice-tile insights-tile" data-practice="insights">
+                <span class="practice-tile-mark" aria-hidden="true">↗</span>
+                <span><strong>Статистика</strong><small>Точность и прогресс в твоих партиях</small></span><span class="practice-chevron" aria-hidden="true">›</span>
+            </button>
+        </div>
+        <label class="check practice-motion"><input type="checkbox" id="practiceMotion" checked>Анимация ходов на доске</label>
+    </div>
+    <section class="practice-screen" data-practice-screen="school" tabindex="-1" hidden></section>
+    <section class="practice-screen" data-practice-screen="book" tabindex="-1" hidden></section>
+    <section class="practice-screen" data-practice-screen="tactics" tabindex="-1" aria-label="Тактика" hidden></section>
+    <section class="practice-screen" data-practice-screen="bots" tabindex="-1" aria-label="Боты" hidden></section>
+    <section class="practice-screen" data-practice-screen="study" tabindex="-1" aria-label="Уроки и эндшпили" hidden></section>
+    <section class="practice-screen" data-practice-screen="insights" tabindex="-1" aria-label="Статистика" hidden></section>
+</section>
+<section id="history" class="page" hidden><h1>История</h1>
+<article id="cloud" hidden><h2>На сервере</h2><button id="refreshCloud">Обновить список</button>
+<p id="cloudState" role="status"></p><div id="cloudList"></div></article>
+<h2>На телефоне</h2><div id="saved"></div></section></main><footer>Stockfish • локальные вычисления • без подписок<br><a id="licenses" href="#">Лицензии и исходники зависимостей</a></footer><dialog id="licenseDialog"><h2>Компоненты</h2><p>chess.js 1.4.0 — BSD-2-Clause, github.com/jhlywa/chess.js.</p><p>Stockfish.js 19.0.1 — GPLv3, github.com/nmrugg/stockfish.js (тег версии); Stockfish — github.com/official-stockfish/Stockfish. Исходники и инструкции сборки доступны в этих репозиториях.</p><button id="closeLicenses">Закрыть</button></dialog><dialog id="promotionDialog"><h2>Превращение пешки</h2><form method="dialog" class="review-actions"><button value="q">Ферзь</button><button value="r">Ладья</button><button value="b">Слон</button><button value="n">Конь</button><button value="">Отмена</button></form></dialog><script type="module" src="app.mjs"></script></body></html>
