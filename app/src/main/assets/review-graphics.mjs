@@ -150,6 +150,7 @@ export class ReviewBoard {
             cell.setAttribute('aria-label',square+(p?' '+colors[p.color]+', '+names[p.type]:'')+
                 (targets?.has(square)?', доступный ход':''));
             piece.className='piece'+(p?(p.color==='w'?' white':' black'):'');
+            piece.dataset.kind=p?.type||'';
             piece.textContent=p?glyph[p.type]:'';
             rank.className='board-rank'; rank.textContent=i%8===0?square[1]:'';
             file.className='board-file'; file.textContent=i>=56?square[0]:'';

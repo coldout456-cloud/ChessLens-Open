@@ -1,24 +1,26 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"><title>ChessLens</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="practice.css"><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="school.css"></head><body>
-<header><div class="logo">♞ <b>ChessLens</b></div><button id="avatar" data-tab="profile" aria-label="Открыть профиль">♙</button></header>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"><title>ChessLens</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="practice.css"><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="school.css"><link rel="stylesheet" href="lens.css"></head><body>
+<header><div class="logo"><i aria-hidden="true"></i> <b>ChessLens</b></div><button id="avatar" data-tab="profile" aria-label="Открыть профиль">♙</button></header>
 <nav id="appNav" aria-label="Разделы ChessLens">
-<button data-tab="home" class="active" aria-current="page"><span>♞</span>Играть</button>
-<button data-tab="practice"><span>♜</span>Учиться</button>
-<button data-tab="report"><span>▥</span>Разбор</button>
-<button data-tab="profile"><span>♙</span>Профиль</button>
+<button data-tab="home" class="active" aria-current="page"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V9l8-6 8 6v11h-6v-7h-4v7Z"/></svg></span>Играть</button>
+<button data-tab="practice"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg></span>Учиться</button>
+<button data-tab="report"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l5-6 3 2 6-8"/></svg></span>Разбор</button>
+<button data-tab="profile"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg></span>Профиль</button>
 </nav>
 <main><p id="status" role="status" class="status"></p>
 <section class="page" id="home">
 <h1 id="greet">Сыграем партию?</h1>
 <article class="arena">
 <small>ЖИВАЯ ИГРА</small>
-<h2>За доску<br>с соперником</h2>
+<h2>Партия<br>с соперником</h2>
 <p>На сайте Chess.com</p>
 <button id="online" class="primary">Играть онлайн ↗</button>
 </article>
 <article id="returned" hidden><h2>Партия завершена?</h2><p>Загрузи последние партии. Если новой ещё нет в архиве, поделись PGN с ChessLens.</p><button class="primary" id="recent">Открыть архив</button></article>
 <div class="shortcuts">
 <button data-go="bots"><span>♜</span>С ботом<small>6 уровней</small></button>
-<button data-go="tactics"><span>♟</span>Задачи<small>Тактика и забег</small></button>
+<button data-go="tactics"><span>♟</span>Задачи<small>Тактика и спринт</small></button>
+<button data-go="school"><span>♝</span>Дебюты<small>Линии и ловушки</small></button>
+<button data-go="study"><span>♛</span>Уроки<small>И эндшпили</small></button>
 </div>
 <h2>Мои партии</h2>
 <button class="row" data-tab="import">Импорт из Chess.com или PGN</button>
