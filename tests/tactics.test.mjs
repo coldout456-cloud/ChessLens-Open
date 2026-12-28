@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {uci} from '../app/src/main/assets/core.mjs';
-import {dailyPuzzle,dayKey,eligiblePuzzles,pickPuzzle,positionAt,PUZZLES,PuzzleAttempt,
+import {puzzleTask,dailyPuzzle,dayKey,eligiblePuzzles,pickPuzzle,positionAt,PUZZLES,PuzzleAttempt,
     ratingFor,RushRound,Tactics} from '../app/src/main/assets/tactics.mjs';
 
 const fromUci=token=>({from:token.slice(0,2),to:token.slice(2,4),promotion:token[4]});
@@ -200,5 +200,21 @@ test('rush clocks count active screen time only and stop exactly at the limit',(
         assert.equal(round.active,false);
         round.tick(expiry+5000,true);
         assert.equal(round.active,false);
+    }
+});
+
+test('each puzzle states its objective and counts only player moves',()=>{
+    for (const puzzle of PUZZLES) {
+        const a=new PuzzleAttempt(puzzle);
+        const total=puzzle.line.length/2;
+        for (let n=1;n<=total;n++) {
+            const text=puzzleTask(a);
+            assert.ok(text.includes('Ход '+(a.color==='w'?'белых':'чёрных')));
+            assert.ok(text.includes(n+' из '+total));
+            if(puzzle.tags.includes('mate')) assert.match(text,/мат/);
+            assert.ok(!text.includes(a.expected));
+            a.play(fromUci(a.expected));
+        }
+        assert.equal(puzzleTask(a),'');
     }
 });

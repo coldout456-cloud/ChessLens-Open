@@ -21,6 +21,36 @@ const difficulties={adaptive:'По рейтингу',easy:'Лёгкая',medium:
 const ranges={adaptive:[0,Infinity],easy:[0,1199],medium:[1200,1699],hard:[1700,Infinity]};
 const towards={easy:1000,medium:1450,hard:1990};
 const formatSide=color=>color==='w'?'Ход белых':'Ход чёрных';
+const goals=[
+    ['defensiveMove','Защита','Отрази угрозу соперника и сохрани позицию.'],
+    ['promotion','Превращение','Проведи пешку до последней горизонтали и выбери фигуру.'],
+    ['fork','Вилка','Напади одной фигурой сразу на две цели и используй двойную угрозу.'],
+    ['pin','Связка','Используй то, что уход одной фигуры открывает удар по другой.'],
+    ['skewer','Линейный удар','Заставь переднюю фигуру отойти, чтобы взять фигуру за ней.'],
+    ['discoveredAttack','Вскрытое нападение','Освободи линию для атаки другой своей фигурой.'],
+    ['hangingPiece','Слабая защита','Найди фигуру соперника, которую можно выгодно забрать.'],
+    ['trappedPiece','Ловля фигуры','Лиши фигуру соперника безопасных полей для отхода.'],
+    ['sacrifice','Жертва','Найди, как отдать материал ради более сильной угрозы.'],
+    ['equality','Равновесие','Найди продолжение, которое уравнивает шансы.'],
+    ['endgame','Эндшпиль','Добейся преимущества в окончании. Проверь взятия и проходные пешки.']
+];
+
+export function puzzleTask(a,theme='all') {
+    if (!a || a.finished) return '';
+    const tags=a.puzzle.tags, total=a.puzzle.line.length/2, step=a.index/2+1;
+    const matches=goals.filter(([tag])=>tags.includes(tag));
+    let [,title,goal]=matches.find(([tag])=>tag===theme) || matches[0] ||
+        ['', 'Тактика','Найди сильнейшее продолжение. Проверь шахи, взятия и угрозы.'];
+    if (tags.includes('mate')) {
+        title='Матовая комбинация';
+        const left=total-step+1;
+        goal=left===1?'Поставь мат за один ход.': 'Поставь мат за '+left+(left<5?' хода.':' ходов.');
+    } else if (step>1) {
+        goal=step===total?'Заверши комбинацию сильнейшим ходом.':'Соперник ответил. Найди продолжение комбинации.';
+    }
+    return title+' · '+formatSide(a.color)+' · '+step+' из '+total+'\n'+goal;
+}
+
 const moveToken=token=>({from:token.slice(0,2),to:token.slice(2,4),promotion:token[4]});
 const has=(record,key)=>Object.prototype.hasOwnProperty.call(record,key);
 
@@ -313,6 +343,12 @@ export class Tactics {
         this.stage=element('div','','practice-split');
         this.stage.hidden=true;
         this.boardPanel=element('div','','practice-board-panel');
+        this.task=element('div','','task-card');
+        this.task.setAttribute('aria-live','polite');
+        this.goal=element('strong');
+        this.help=element('small');
+        this.task.append(this.goal,this.help);
+        this.boardPanel.append(this.task);
         this.board=new PracticeBoard(this.boardPanel,{onMove:move=>this.play(move)});
         const panel=element('article','','practice-panel');
         this.heading=element('h2');
@@ -623,6 +659,11 @@ export class Tactics {
         this.stage.hidden=isRush?!roundPlaying&&!replay:!attempt&&!isTrain;
         this.stats.textContent=`Решено ${this.progress.solved} из ${this.progress.attempted} · С первой попытки ${this.progress.clean} · Рейтинг в приложении ${this.progress.rating}. Рекорды спринта — 3 мин. ${this.progress.best['3']}, 5 мин. ${this.progress.best['5']}, без таймера ${this.progress.best.survival}.`;
         if (this.stage.hidden) return this.disableHiddenBoard();
+        const task=replay?'':puzzleTask(attempt,isTrain?this.progress.theme:'all');
+        this.task.hidden=!task;
+        this.goal.textContent=task;
+        this.help.textContent=attempt?.chess.inCheck()&&!attempt.finished?'Тебе шах. Ход должен защитить короля.':
+            'Нажми на фигуру, затем на поле хода.'+(attempt?.index+2<attempt?.limit?' Соперник ответит сам.':'');
         this.boardPanel.hidden=!attempt&&!replay;
         this.filters.hidden=!isTrain||!!replay;
         this.themeField.input.disabled=!usable;

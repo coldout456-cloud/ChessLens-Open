@@ -40,7 +40,7 @@ export class School {
           <details class="plans"><summary>План и опасности</summary><p></p><p></p></details>
           <label class="branchLabel">Сценарий<select class="branch"></select></label>
           <article>
-            <div class="schoolTurn"></div><div class="schoolBoard"></div>
+            <div class="schoolTurn"></div><div class="quizGoal task-card" hidden>Повтори выбранный вариант по памяти. Ходи по очереди за белых и чёрных до конца линии.</div><div class="schoolBoard"></div>
             <div class="bookNav"><button aria-label="К началу">«</button><button>Назад</button><button class="primary">Дальше</button><button aria-label="Перевернуть">↻</button></div>
             <p class="schoolText" role="status"></p><p class="outcome"></p>
             <div class="schoolTools"><button>Повторить</button><button>Разобрать</button></div>
@@ -187,6 +187,7 @@ export class School {
         this.back.disabled=!this.step;
         this.repeat.textContent=this.quiz?'Выйти из повтора':'Повторить';
         this.engineButton.disabled=this.quiz||!this.enabled||end;
+        q('.quizGoal').hidden=!this.quiz;
         q('.schoolTurn').textContent=(end?'Конец партии':g.turn()==='w'?'Ход белых':'Ход чёрных')+
             ' · '+(this.onLine?this.step+' / '+this.path.length:'своя ветка');
         q('.schoolText').textContent=message||(this.quiz?'Повтори линию за обе стороны.':g.isDraw()?'Ничья.':describe(last));

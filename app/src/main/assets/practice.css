@@ -106,3 +106,18 @@
     .practice-split { grid-template-columns: minmax(0,1.15fr) minmax(250px,.85fr); align-items: start; gap: 20px; }
     .practice-board-panel { position: sticky; top: 66px; }
 }
+
+.task-card {
+    margin: 0 auto 10px;
+    max-width: 490px;
+    border-left: 3px solid var(--practice-gold);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--practice-deep);
+    color: #f5f6ef;
+    line-height: 1.4;
+    font-size: 15px;
+}
+.task-card strong { display: block; white-space: pre-line; font-weight: 600; }
+.task-card strong::first-line { color: var(--practice-gold); font-size: 14px; }
+.task-card small { display: block; margin-top: 4px; color: var(--practice-sage); font-size: 13px; }

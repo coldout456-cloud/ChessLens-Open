@@ -165,14 +165,15 @@ export class Study {
         const split = element('div', '', 'practice-split');
         const boardPanel = element('article', '', 'practice-board-panel');
         this.side = element('p', '', 'muted board-heading');
-        boardPanel.append(this.side);
+        this.task = element('p', '', 'task-card');
+        boardPanel.append(this.side, this.task);
         this.board = new PracticeBoard(boardPanel, {onMove:move => this.play(move)});
 
         const panel = element('article', '', 'practice-panel');
         this.title = element('h2');
         this.intro = element('p');
         this.stepLabel = element('p', '', 'muted');
-        this.task = element('p');
+
         this.status = element('p', '', 'practice-status');
         this.status.setAttribute('role','status');
         this.hintText = element('p', '', 'muted');
@@ -183,7 +184,7 @@ export class Study {
         this.retryButton = action('Повторить ход соперника', () => this.searchMove('reply'));
         this.nextButton = action('Дальше', () => this.select(this.mode, this.index + 1));
         controls.append(this.hintButton, this.resetButton, this.retryButton, this.nextButton);
-        panel.append(this.title, this.intro, this.stepLabel, this.task, this.status, this.hintText, controls);
+        panel.append(this.title, this.intro, this.stepLabel, this.status, this.hintText, controls);
         split.append(boardPanel, panel);
         host.append(overview, split);
         this.renderOptions();
