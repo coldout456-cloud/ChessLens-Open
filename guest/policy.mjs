@@ -7,7 +7,9 @@ export function guestGame({moves,result,depth}) {
     const c=new Chess(), start=c.fen(), history=[];
     for(const token of moves) {
         if(typeof token!=='string'||!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(token)) throw Error('Invalid token');
-        history.push(c.move({from:token.slice(0,2),to:token.slice(2,4),promotion:token[4]}));
+        const move=c.move({from:token.slice(0,2),to:token.slice(2,4),promotion:token[4]});
+        if (move.from+move.to+(move.promotion||"")!==token) throw Error("Invalid move notation");
+        history.push(move);
     }
     if (c.isCheckmate() && result!==(c.turn()==='w'?'0-1':'1-0')) throw Error('Invalid mate result');
     c.setHeader('Result',result);

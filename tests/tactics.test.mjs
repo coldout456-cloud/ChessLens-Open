@@ -234,7 +234,9 @@ test('alternate line changes reply and survives daily resume without modifying t
     assert.equal(restored.play('d7d6'),'solved');
     assert.equal(p.line[1],'e7e5');
     alt.value=5;
-    assert.equal(await checkLine(engine,new PuzzleAttempt(p),'c7c5'),null);
+    const feedback={};
+    assert.equal(await checkLine(engine,new PuzzleAttempt(p),'c7c5',feedback),null);
+    assert.match(feedback.message,/c5.*Nf3/);
     p.tags=['mate'];
     assert.equal(await checkLine(engine,new PuzzleAttempt(p),'c7c5'),null);
 });

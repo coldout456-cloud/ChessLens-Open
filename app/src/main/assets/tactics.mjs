@@ -1,12 +1,19 @@
 import {UciEngine} from './engine.mjs';
 
 // Compare both moves from the same side, depth and search, in centipawns.
-export async function checkLine(engine,a,token) {
+export async function checkLine(engine,a,token,feedback={}) {
     const fen=a.chess.fen(), remaining=a.limit-a.index;
     const scores=await engine.evaluate(fen,14,{only:a.expected+' '+token,count:2});
     const actual=scores.find(s=>s.pv[0]===token);
     const ref=scores.find(s=>s.pv[0]===a.expected);
     if (!actual||!ref) throw Error('Incomplete comparison');
+    if (actual.pv[1]) {
+        const board=new Chess(fen);
+        const first=board.move(moveToken(token));
+        const reply=board.move(moveToken(actual.pv[1]));
+        const consequence=board.isCheckmate()?' и ставит мат':reply.captured?' и забирает '+({p:'пешку',b:'слона',n:'коня',q:'ферзя',r:'ладью'})[reply.captured]:board.inCheck()?' с шахом':'';
+        feedback.message='После '+first.san+' соперник может ответить '+reply.san+consequence+'. ';
+    }
     const forced=a.puzzle.tags.includes('mate');
     const wins=actual.kind==='mate'&&actual.value>0;
     if (forced) {
@@ -364,6 +371,7 @@ export class Tactics {
 
     build() {
         const modes=element('div','','practice-actions');
+        this.modes=modes;
         modes.setAttribute('role','group');
         modes.setAttribute('aria-label','Режим задач');
         this.modeButtons=new Map();
@@ -422,7 +430,8 @@ export class Tactics {
         this.closeReplayButton=action('Закрыть разбор',()=>this.closeReplay());
         this.replayControls.append(this.prevReplay,this.nextReplay,this.closeReplayButton);
         this.line=element('p','','muted');
-        panel.append(this.heading,this.detail,this.rushClock,this.status,this.controls,this.replayControls,this.line,this.filters);
+        this.boardPanel.prepend(this.rushClock);
+        panel.append(this.heading,this.detail,this.status,this.controls,this.replayControls,this.line,this.filters);
         this.stage.append(this.boardPanel,panel);
 
         const stats=element('details');
@@ -439,6 +448,9 @@ export class Tactics {
 
     setActive(active) {
         this.active=active;
+        const live=this.mode==='rush'&&this.round&&!this.round.reason;
+        document.getElementById('resumeSprint').hidden=!live;
+        if (active&&live) this.focusSprint();
         this.refreshActivity();
         this.render(true);
     }
@@ -471,7 +483,7 @@ export class Tactics {
 
     updateRushClock(usable) {
         if (!this.round||this.round.reason) return false;
-        this.round.tick(performance.now(),usable&&this.mode==='rush');
+        this.round.tick(performance.now(),!this.starting&&usable&&this.mode==='rush');
         if (!this.round.reason) return false;
         this.saveRushResult();
         return true;
@@ -534,12 +546,23 @@ export class Tactics {
         this.render(true);
     }
 
+    focusSprint() {
+        this.starting=true;
+        requestAnimationFrame(()=>{
+            this.starting=false;
+            if (!this.active||this.mode!=='rush'||!this.round||this.round.reason) return;
+            this.boardPanel.scrollIntoView({block:'start'});
+            this.updateRushClock(this.usable);
+            this.renderClock();
+        });
+    }
+
     startRush() {
         if (!this.usable) return;
         this.round=new RushRound(this.progress.rush);
         this.replay=null;
         this.messages.rush='';
-        this.updateRushClock(true);
+        this.focusSprint();
         this.render(true);
     }
 
@@ -562,7 +585,7 @@ export class Tactics {
         const isRush=this.mode==='rush';
         if (isRush&&this.updateRushClock(true)) return this.render(true);
         const attempt=this.attempt;
-        const token=uci(move);
+        const token=uci(move), feedback={};
         if (attempt.finished) return;
         if (token!==attempt.expected) {
             const probe=new Chess(attempt.chess.fen());
@@ -576,7 +599,7 @@ export class Tactics {
                     this.updateRushClock(false);
                     this.render();
                     await engine.init();
-                    tail=await checkLine(engine,attempt,token);
+                    tail=await checkLine(engine,attempt,token,feedback);
                 } catch {
                     if (engine&&engine!==this.checker) return;
                     this.cancelCheck();
@@ -611,7 +634,7 @@ export class Tactics {
             return;
         }
 
-        if (result==='wrong') this.messages[this.mode]='По оценке Stockfish есть более сильный ход. Попробуй ещё.';
+        if (result==='wrong') this.messages[this.mode]=(feedback.message||'')+(attempt.puzzle.tags.includes('mate')?'Найди мат за указанное число ходов.':'Есть более сильный ход. Попробуй ещё.');
         if (result==='solved') this.messages[this.mode]='Задача решена!';
         if (result==='right') this.messages[this.mode]=`Верно. Ответ ${attempt.last.san}. Найди продолжение.`;
         this.recordStandard(attempt);
@@ -738,6 +761,8 @@ export class Tactics {
         const usable=this.usable, isRush=this.mode==='rush', isTrain=this.mode==='train';
         const roundPlaying=Boolean(isRush&&this.round&&!this.round.reason);
         const attempt=this.attempt, replay=this.replay;
+        this.modes.hidden=roundPlaying;
+        this.boardPanel.classList.toggle('sprinting',roundPlaying);
         this.rushSetup.hidden=!isRush||roundPlaying||!!replay;
         if (!this.rushSetup.hidden) this.renderRushSetup();
         this.stage.hidden=isRush?!roundPlaying&&!replay:!attempt&&!isTrain;
@@ -746,8 +771,9 @@ export class Tactics {
         const task=replay?'':puzzleTask(attempt,isTrain?this.progress.theme:'all');
         this.task.hidden=!task;
         this.goal.textContent=task;
+        this.help.hidden=roundPlaying&&!this.checker;
         this.help.textContent=this.checker?'Stockfish проверяет твой вариант…':
-            this.messages[this.mode]?.startsWith('Не удалось проверить')?this.messages[this.mode]:attempt?.chess.inCheck()&&!attempt.finished?'Тебе шах. Ход должен защитить короля.':
+            (attempt?.wrongToken||this.messages[this.mode]?.startsWith('Не удалось проверить'))?this.messages[this.mode]:attempt?.chess.inCheck()&&!attempt.finished?'Тебе шах. Ход должен защитить короля.':
             'Нажми на фигуру, затем на поле хода.'+(attempt?.index+2<attempt?.limit?' Соперник ответит сам.':'');
         this.boardPanel.hidden=!attempt&&!replay;
         this.filters.hidden=!isTrain||!!replay;

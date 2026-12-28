@@ -35,3 +35,31 @@
 }
 
 @media(max-width:355px){.arena::after{width:34%;top:12%}.arena{padding:16px}}
+
+button:not(.square),#avatar,input:not([type=checkbox]),select,summary,label.check {
+    min-height:48px;
+}
+button:not(.square),#avatar {min-width:48px}
+summary {padding-block:12px;cursor:pointer}
+#practiceBack {font-size:14px}
+.practice-top {flex-wrap:wrap}
+#resumeSprint {width:100%;margin-bottom:12px}
+.large-type :is(button:not(.square),label,select,input,p,small,summary,.task-card,.task-card strong,.task-card small,#appNav button,#practiceBack) {
+    font-size:18px;line-height:1.35;overflow-wrap:anywhere;white-space:normal;
+}
+.large-type #appNav button {font-size:15px}
+.large-type :is(.practice-actions,.sources){flex-wrap:wrap}
+.large-type .shortcuts {grid-template-columns:1fr}
+.large-type .arena::after{width:26%}
+.large-type .arena h2{max-width:76%}
+.sprinting [role=timer] {
+    position:sticky;top:0;z-index:5;background:var(--panel);color:var(--accent);
+    padding:8px 4px;font-size:15px;font-weight:bold;text-align:center;border-radius:10px;
+    margin:0 0 5px;font-variant-numeric:tabular-nums;
+}
+.sprinting .task-card{margin-bottom:5px;padding:6px 9px}
+.sprinting .practice-board {max-width:min(490px,calc(100dvh - 242px));min-width:min(240px,100%)}
+@media(max-width:480px){
+ article.practice-board-panel{padding:5px}
+ .practice-top h1{font-size:21px}
+}

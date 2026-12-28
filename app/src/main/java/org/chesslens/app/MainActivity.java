@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
         if(uri!=null&&"content".equals(uri.getScheme())){
             io.execute(()->{
                 try(InputStream input=getContentResolver().openInputStream(uri)){event("pgn",read(input,4_000_000));}
-                catch(Exception e){event("message","Не удалось прочитать общий PGN. Открой файл через вкладку «Партии».");}
+                catch(Exception e){event("message","Не удалось прочитать общий PGN. Открой файл через «Играть → Импорт из Chess.com или PGN».");}
             });
         }else if(text!=null&&text.length()<=4_000_000){event("pgn",text.toString());}
         else event("message","Передай текст партии или один файл PGN.");
@@ -132,9 +132,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openPgn(){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,102);});}
         @JavascriptInterface public void fetchGames(String username,String month,String contact){
             if(!username.matches("[A-Za-z0-9_-]{1,40}")||!month.matches("[0-9]{4}/(0[1-9]|1[0-2])")||contact.length()>160||contact.contains("\n")||contact.contains("\r")){event("apiError","Проверь ник, месяц и контакт");return;}
-            io.execute(()->{HttpURLConnection c=null;try{URL url=new URL("https://api.chess.com/pub/player/"+username.toLowerCase(Locale.ROOT)+"/games/"+month);c=(HttpURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setRequestProperty("User-Agent","ChessLens/0.7.0 (username: "+username+"; contact: "+contact+")");int code=c.getResponseCode();if(code!=200)throw new IOException("HTTP "+code+(code==429?" — повтори позже":""));try(InputStream in=c.getInputStream()){event("games",read(in,24_000_000));}}catch(Exception e){event("apiError",e.getMessage());}finally{if(c!=null)c.disconnect();}});
+            io.execute(()->{HttpURLConnection c=null;try{URL url=new URL("https://api.chess.com/pub/player/"+username.toLowerCase(Locale.ROOT)+"/games/"+month);c=(HttpURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setRequestProperty("User-Agent","ChessLens/0.9.0 (username: "+username+"; contact: "+contact+")");int code=c.getResponseCode();if(code!=200)throw new IOException("HTTP "+code+(code==429?" — повтори позже":""));try(InputStream in=c.getInputStream()){event("games",read(in,24_000_000));}}catch(Exception e){event("apiError",e.getMessage());}finally{if(c!=null)c.disconnect();}});
         }
     }
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==103)event("message","Нажми «Начать запись» ещё раз после выдачи разрешения на уведомления.");}
+    @Override public void onBackPressed(){
+        if (!ready || web==null) {super.onBackPressed();return;}
+        web.evaluateJavascript("typeof window.chessBack==='function' && window.chessBack()",value->{
+            if (!"true".equals(value) && !isDestroyed()) super.onBackPressed();
+        });
+    }
     @Override protected void onDestroy(){homeIo.shutdownNow();io.shutdownNow();web.destroy();super.onDestroy();}
 }

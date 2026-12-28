@@ -43,6 +43,20 @@ function showSetup(visible) {
     $('reviewSetup').setAttribute('aria-expanded',String(visible));
 }
 $('reviewSetup').onclick=()=>showSetup($('setup').hidden);
+const large=$('largeType');
+large.checked=localStorage.getItem('largeType')==='yes';
+function applySize(){document.documentElement.classList.toggle('large-type',large.checked)}
+large.onchange=()=>{applySize();localStorage.setItem('largeType',large.checked?'yes':'no')};
+applySize();
+window.chessBack=()=>{
+    const dialog=document.querySelector('dialog[open]');
+    if(dialog){dialog.close();return true}
+    if (!$('practice').hidden && practice.current!=='menu') {
+        practice.show('menu',{focus:true});return true;
+    }
+    if ($('home').hidden) {tab('home');return true}
+    return false;
+};
 function tab(id) {
     window.scrollTo(0,0);
     if (id==='profile') $('reportCount').textContent='Сохранённые разборы · '+getHistory().length;
@@ -62,7 +76,7 @@ function tab(id) {
     }
 }
 document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
-    if (button.dataset.tab==='practice' && $('practice').hidden) say('');
+    if (button.dataset.tab==='practice') { say(''); practice.show('menu'); }
     tab(button.dataset.tab);
     if (button.dataset.tab==='practice') $('practiceTop').scrollIntoView({block:'start'});
 });
@@ -94,8 +108,9 @@ for (const key of ['theme','badge']) {
     field.onchange();
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+    practice.show(b.dataset.go);
     tab('practice');
-    practice.show(b.dataset.go,{focus:true});
+    $('practiceTop').scrollIntoView({block:'start'});
 });
 $('online').onclick=()=>{
     if (busy || recognizing || isRecording()) return say('Сначала заверши разбор или запись');
@@ -129,7 +144,19 @@ $('fetch').onclick=()=>{
     native.fetchGames(name,month.replace('-','/'),$('contact').value.trim());
 };
 function loadGame(pgn){if(busy||recognizing||isRecording())throw Error('Сначала останови текущую операцию');const g=new Chess();g.loadPgn(pgn);const moves=g.history({verbose:true});if(!moves.length)throw Error('В PGN нет ходов');return {pgn:pgn.trim(),start:moves[0].before,moves,headers:g.getHeaders(),comments:g.getComments()};}
-function selectPgn(pgn){try{selected=loadGame(pgn);review.clear();showSetup(true);$('progress').value=0;$('engineStatus').textContent='';$('finished').checked=false;const h=selected.headers;$('selected').textContent=`${h.White||'Белые'} — ${h.Black||'Чёрные'} · ${selected.moves.length} полуходов · ${h.Result||'*'}`;say('Партия выбрана');tab('report');refresh();return true;}catch(e){say('PGN: '+e.message);return false;}}
+function selectPgn(pgn){try{selected=loadGame(pgn);review.clear();showSetup(true);$('progress').value=0;$('engineStatus').textContent='';$('finished').checked=false;const h=selected.headers;$('selected').textContent=`${h.White||'Белые'} — ${h.Black||'Чёрные'} · ${selected.moves.length} полуходов · ${h.Result||'*'}`;say('Партия выбрана');tab('report');refresh();return true;}catch(e){
+    if (!busy&&!recognizing&&!isRecording()) {
+        selected=null;
+        $('finished').checked=false;
+        $('selected').textContent='Выбери другую партию';
+        review.clear();
+        showSetup(true);
+        $('engineStatus').textContent='Не удалось загрузить партию. Проверь текст ходов.';
+        refresh();
+    }
+    say('Партия не загружена. '+e.message);
+    return false;
+}}
 $('usePgn').onclick=()=>selectPgn($('pgn').value);$('openPgn').onclick=()=>native?.openPgn();
 window.nativeEvent=(type,value)=>{
     const reply=type.match(/^home(Ok|Fail)([0-9]+)$/);
@@ -206,17 +233,35 @@ $('save').onclick=()=>{
         say('Отчёт сохранён');
     } catch {say('Не хватает места для истории. Удали ненужные отчёты.');}
 };
+let removedReport=null;
 function historyView() {
     const out=$('saved'), reports=getHistory();
     out.replaceChildren();
     if (!reports.length) out.textContent='Пока нет сохранённых отчётов';
+    if (removedReport) {
+        const {entry,index}=removedReport;
+        out.append(button('Отменить удаление последнего отчёта',()=>{
+            const saved=getHistory();
+            if (!saved.some(item=>item.pgn===entry.pgn)) saved.splice(index,0,entry);
+            try {
+                localStorage.setItem('reports',JSON.stringify(saved));
+                removedReport=null;
+                historyView();
+            } catch {say('Не удалось восстановить отчёт. Недостаточно места.')}
+        },'primary'));
+    }
     for (const [i,entry] of reports.entries()) {
         const card=document.createElement('article'), title=document.createElement('h2');
         title.textContent=`${entry.headers.White||'Белые'} — ${entry.headers.Black||'Чёрные'}`;
         card.append(title,button('Открыть',()=>openSavedReport(entry)),button('Удалить',()=>{
+            if (!confirm('Удалить отчёт «'+title.textContent+'» с телефона?')) return;
             const saved=getHistory();
-            saved.splice(i,1);
-            localStorage.setItem('reports',JSON.stringify(saved));
+            const index=saved.findIndex(item=>item.pgn===entry.pgn);
+            if (index<0) return historyView();
+            const [removed]=saved.splice(index,1);
+            try {localStorage.setItem('reports',JSON.stringify(saved))}
+            catch {say('Удаление не выполнено');return}
+            removedReport={entry:removed,index};
             historyView();
         }));
         out.append(card);
