@@ -8,10 +8,11 @@ export class Book {
         this.available=available;
         this.game=new Chess();
         host.innerHTML=`<article><h2>Дебютный тренажёр</h2>
-            <div class="bookBoard"></div><p role="status">Загружаю дебюты…</p>
+            <div class="task-card" aria-live="polite"></div><div class="bookBoard"></div><p role="status">Загружаю дебюты…</p>
             <div class="practice-actions"><button>Назад</button><button>Сначала</button>
             <button>Запомнить линию</button><button>Повторить</button><button>Подсказка</button></div>
             <p class="muted"></p><div class="bookMoves"></div></article>`;
+        this.task=host.querySelector('.task-card');
         this.info=host.querySelector('[role=status]');
         this.line=host.querySelector('.muted');
         this.list=host.querySelector('.bookMoves');
@@ -61,6 +62,11 @@ export class Book {
     draw(message,token) {
         this.enabled=!!(this.active && this.available() && this.data);
         const moves=this.game.history({verbose:true});
+        const side=this.game.turn()==='w'?'Ход белых':'Ход чёрных';
+        this.task.textContent=this.training
+            ? side+' · '+(moves.length+1)+' из '+this.training.length+'. Повтори сохранённый вариант по памяти за обе стороны.'
+            : this.game.isGameOver()?'Партия завершена. Сохрани линию или начни заново.'
+            : side+'. Сыграй вариант за обе стороны, нажми «Запомнить линию», затем «Повторить».';
         this.board.render(this.game,{move:moves.at(-1),enabled:this.enabled,token});
         for (const b of Object.values(this.buttons)) b.disabled=!this.enabled;
         this.buttons.back.disabled=this.buttons.save.disabled=!moves.length || !this.enabled;
