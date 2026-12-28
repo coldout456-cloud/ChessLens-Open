@@ -1,3 +1,36 @@
+import {UciEngine} from './engine.mjs';
+
+// Compare both moves from the same side, depth and search, in centipawns.
+export async function checkLine(engine,a,token) {
+    const fen=a.chess.fen(), remaining=a.limit-a.index;
+    const scores=await engine.evaluate(fen,14,{only:a.expected+' '+token,count:2});
+    const actual=scores.find(s=>s.pv[0]===token);
+    const ref=scores.find(s=>s.pv[0]===a.expected);
+    if (!actual||!ref) throw Error('Incomplete comparison');
+    const forced=a.puzzle.tags.includes('mate');
+    const wins=actual.kind==='mate'&&actual.value>0;
+    if (forced) {
+        if (!wins||actual.value*2-1>remaining) return null;
+    } else if (!wins) {
+        if (ref.kind!=='cp'||actual.kind!=='cp'||actual.value<ref.value-25||
+            (ref.value>0&&actual.value<=0)) return null;
+    }
+    const board=new Chess(fen), tail=[];
+    const size=wins?Math.min(remaining,actual.value*2-1):remaining;
+    while (tail.length<size) {
+        const pv=tail.length?(await engine.evaluate(board.fen(),14))[0].pv:actual.pv;
+        if (!pv.length) throw Error('Missing continuation');
+        for (const move of pv) {
+            board.move(moveToken(move));
+            tail.push(move);
+            if (board.isCheckmate()&&tail.length%2) return tail;
+            if (board.isGameOver()) return null;
+            if (tail.length===size) break;
+        }
+    }
+    if (forced) throw Error('Incomplete mate');
+    return tail;
+}
 import {Chess} from './vendor/chess.mjs';
 import {uci} from './core.mjs';
 import {PracticeBoard} from './practice-board.mjs';
@@ -92,6 +125,13 @@ export function positionAt(puzzle,step=0) {
 
 export class PuzzleAttempt {
     constructor(puzzle,saved={}) {
+        if (Array.isArray(saved.branch)&&saved.branch.length>=2&&saved.branch.length%2===0
+            &&saved.branch.length<=puzzle.line.length&&saved.branch[0]===puzzle.line[0]) {
+            try {
+                positionAt({...puzzle,line:saved.branch},saved.branch.length-1);
+                puzzle={...puzzle,line:saved.branch,custom:true};
+            } catch { saved={}; }
+        }
         this.puzzle=puzzle;
         this.limit=puzzle.line.length-1;
         const index=Number.isInteger(saved.index)?saved.index:0;
@@ -126,6 +166,12 @@ export class PuzzleAttempt {
         }
         this.hintToken=null;
         this.wrongToken=null;
+    }
+
+    useLine(tail) {
+        const line=this.puzzle.line.slice(0,this.index+1).concat(tail);
+        this.puzzle={...this.puzzle,line,custom:true};
+        this.limit=line.length-1;
     }
 
     get expected() { return this.puzzle.line[this.index+1]; }
@@ -180,7 +226,7 @@ export class PuzzleAttempt {
 
     snapshot() {
         const {index,finished,wrong,assisted,tried,scored,credited,alternative,alternativeStep}=this;
-        return {id:this.puzzle.id,index,finished,wrong,assisted,tried,scored,credited,alternative,alternativeStep};
+        return {branch:this.puzzle.custom?this.puzzle.line:undefined,id:this.puzzle.id,index,finished,wrong,assisted,tried,scored,credited,alternative,alternativeStep};
     }
 }
 
@@ -387,7 +433,7 @@ export class Tactics {
         this.render();
     }
 
-    get usable() { return this.active&&this.viewVisible&&this.available(); }
+    get usable() { return !this.checker&&this.active&&this.viewVisible&&this.available(); }
     get rated() { return this.progress.theme==='all'&&this.progress.difficulty==='adaptive'; }
     get attempt() { return this.mode==='rush'?this.round?.attempt:this[this.mode]; }
 
@@ -407,7 +453,13 @@ export class Tactics {
         this.watch();
     }
 
+    cancelCheck() {
+        this.checker?.close();
+        this.checker=null;
+    }
+
     watch() {
+        if (!this.active||!this.viewVisible||!this.available()||this.mode==='daily'&&this.day!==dayKey()) this.cancelCheck();
         const usable=this.usable;
         const ended=this.updateRushClock(usable);
         const dayChanged=this.mode==='daily'&&this.day&&this.day!==dayKey();
@@ -427,6 +479,7 @@ export class Tactics {
 
     selectMode(mode) {
         if (mode===this.mode) return;
+        this.cancelCheck();
         this.mode=mode;
         this.replay=null;
         this.watch();
@@ -504,16 +557,46 @@ export class Tactics {
         this.save();
     }
 
-    play(move) {
+    async play(move) {
         if (!this.usable||this.replay||!this.attempt) return;
         const isRush=this.mode==='rush';
         if (isRush&&this.updateRushClock(true)) return this.render(true);
         const attempt=this.attempt;
+        const token=uci(move);
+        if (attempt.finished) return;
+        if (token!==attempt.expected) {
+            const probe=new Chess(attempt.chess.fen());
+            try { probe.move(moveToken(token)); } catch { return; }
+            if (probe.isCheckmate()) attempt.useLine([token]);
+            else {
+                let engine,tail;
+                try {
+                    engine=new UciEngine();
+                    this.checker=engine;
+                    this.updateRushClock(false);
+                    this.render();
+                    await engine.init();
+                    tail=await checkLine(engine,attempt,token);
+                } catch {
+                    if (engine&&engine!==this.checker) return;
+                    this.cancelCheck();
+                    this.updateRushClock(this.usable);
+                    this.messages[this.mode]='Не удалось проверить вариант. Ошибка не засчитана. Попробуй снова.';
+                    this.render();
+                    return;
+                }
+                if (engine!==this.checker) return;
+                this.cancelCheck();
+                this.updateRushClock(this.usable);
+                if (!this.usable||attempt!==this.attempt) return this.render();
+                if (tail) attempt.useLine(tail);
+            }
+        }
         const result=isRush?this.round.play(move):attempt.play(move);
         if (result==='ignored') return;
 
         if (isRush) {
-            if (result==='wrong') this.messages.rush='Ошибка. Следующая задача.';
+            if (result==='wrong') this.messages.rush='Есть более сильный ход. Следующая задача.';
             if (result==='solved') this.messages.rush='Решено! Следующая задача.';
             if (result==='right') this.messages.rush=`Ответ ${attempt.last.san}. Найди продолжение.`;
             if (this.round.reason||result==='solved') this.saveRushResult();
@@ -528,7 +611,7 @@ export class Tactics {
             return;
         }
 
-        if (result==='wrong') this.messages[this.mode]='Этот ход не решает задачу. Попробуй ещё.';
+        if (result==='wrong') this.messages[this.mode]='По оценке Stockfish есть более сильный ход. Попробуй ещё.';
         if (result==='solved') this.messages[this.mode]='Задача решена!';
         if (result==='right') this.messages[this.mode]=`Верно. Ответ ${attempt.last.san}. Найди продолжение.`;
         this.recordStandard(attempt);
@@ -549,7 +632,8 @@ export class Tactics {
             this.attempt.reveal();
             this.recordStandard(this.attempt);
         }
-        this.openReplay(this.attempt.puzzle);
+        const {puzzle,alternative,alternativeStep}=this.attempt;
+        this.openReplay(alternative?{...puzzle,custom:true,line:puzzle.line.slice(0,alternativeStep+1).concat(alternative)}:puzzle);
     }
 
     recordStandard(attempt) {
@@ -662,7 +746,8 @@ export class Tactics {
         const task=replay?'':puzzleTask(attempt,isTrain?this.progress.theme:'all');
         this.task.hidden=!task;
         this.goal.textContent=task;
-        this.help.textContent=attempt?.chess.inCheck()&&!attempt.finished?'Тебе шах. Ход должен защитить короля.':
+        this.help.textContent=this.checker?'Stockfish проверяет твой вариант…':
+            this.messages[this.mode]?.startsWith('Не удалось проверить')?this.messages[this.mode]:attempt?.chess.inCheck()&&!attempt.finished?'Тебе шах. Ход должен защитить короля.':
             'Нажми на фигуру, затем на поле хода.'+(attempt?.index+2<attempt?.limit?' Соперник ответит сам.':'');
         this.boardPanel.hidden=!attempt&&!replay;
         this.filters.hidden=!isTrain||!!replay;
@@ -686,7 +771,7 @@ export class Tactics {
             const {puzzle,index,moves}=replay;
             const {chess,move}=positionAt(puzzle,index);
             const player=moves[0].color==='w'?'b':'w';
-            this.heading.textContent='Разбор решения';
+            this.heading.textContent=puzzle.custom?'Твой вариант':'Разбор решения';
             this.detail.textContent=index?`Полуход ${index} из ${moves.length-1}`:formatSide(player);
             this.status.textContent=index?`${move.san}${index===moves.length-1?' · Конец решения':''}`:'Стрелка показывает первый ход.';
             this.line.textContent=moves.slice(1).map(item=>item.san).join(' ');
@@ -701,7 +786,7 @@ export class Tactics {
         const delta=attempt?.delta?` (${attempt.delta>0?'+':''}${attempt.delta})`:'';
         this.detail.textContent=attempt?`Рейтинг задачи ${attempt.puzzle.rating}${progressRating}${delta}`:'';
         if (attempt) {
-            const defaultStatus=attempt.finished==='solved'?'Задача решена!':attempt.finished==='revealed'?'Решение открыто.':'';
+            const defaultStatus=attempt.finished==='solved'?(attempt.puzzle.custom?'Твой вариант засчитан!':'Задача решена!'):attempt.finished==='revealed'?'Решение открыто.':'';
             this.status.textContent=defaultStatus||this.messages[this.mode];
             this.renderBoard(attempt.chess,{move:attempt.last,token:attempt.hintToken,
                 threat:attempt.wrongToken,flipped:attempt.color==='b',enabled:usable&&!attempt.finished,reset,leadMove});

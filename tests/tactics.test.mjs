@@ -218,3 +218,23 @@ test('each puzzle states its objective and counts only player moves',()=>{
         assert.equal(puzzleTask(a),'');
     }
 });
+
+test('alternate line changes reply and survives daily resume without modifying the pool',async()=>{
+    const {checkLine}=await import('../app/src/main/assets/tactics.mjs');
+    const p={id:'a',tags:['advantage'],fen:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',line:['e2e4','e7e5','g1f3','b8c6']};
+    const a=new PuzzleAttempt(p);
+    const alt={kind:'cp',value:95,pv:['c7c5','g1f3','d7d6']};
+    const engine={evaluate:async()=>[{kind:'cp',value:110,pv:['e7e5']},alt]};
+    const line=await checkLine(engine,a,'c7c5');
+    a.useLine(line);
+    assert.equal(a.play('c7c5'),'right');
+    assert.equal(a.last.san,'Nf3');
+    const restored=new PuzzleAttempt(p,a.snapshot());
+    assert.equal(restored.expected,'d7d6');
+    assert.equal(restored.play('d7d6'),'solved');
+    assert.equal(p.line[1],'e7e5');
+    alt.value=5;
+    assert.equal(await checkLine(engine,new PuzzleAttempt(p),'c7c5'),null);
+    p.tags=['mate'];
+    assert.equal(await checkLine(engine,new PuzzleAttempt(p),'c7c5'),null);
+});
